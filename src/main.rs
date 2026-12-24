@@ -14,12 +14,13 @@ mod plan;
 mod repo;
 mod state;
 mod template;
+mod update;
 
 use anyhow::Result;
 use clap::Parser;
 
 use crate::apply::Conflicts;
-use crate::cli::{Cli, Command, Preview, ProfileAction};
+use crate::cli::{Cli, Command, Preview, ProfileAction, SelfAction};
 use crate::config::Config;
 use crate::dirs::Dirs;
 use crate::machine::Machine;
@@ -83,6 +84,9 @@ fn main() -> Result<()> {
             let (hooks, profiles) = cmd::names(&dirs);
             cli::completions(shell, &hooks, &profiles);
         }
+        Command::Self_ {
+            action: SelfAction::Update { version, check },
+        } => update::update(version.as_deref(), check)?,
         Command::Schema => {
             let schema = schemars::schema_for!(Config);
             println!("{}", serde_json::to_string_pretty(&schema)?);
