@@ -1,0 +1,60 @@
+# Tags a release when a version bump lands on main, then starts the workflows
+# that publish it.
+#
+# The tag is `v` plus the version in Cargo.toml. If that tag already exists
+# this does nothing, so only the merge that changes the version releases.
+#
+# A tag pushed with GITHUB_TOKEN starts no workflow of its own, so release.yml
+# and pypi.yml are started here by workflow_dispatch, which GITHUB_TOKEN is
+# allowed to do. Both run at the tag, so they build the tagged commit.
+name: Tag
+
+on:
+  push:
+    branches: [main]
+    paths: [Cargo.toml]
+
+permissions: {}
+
+# Two merges in a row must not both try to create the same tag
+concurrency: tag
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    permissions:
+      # Creates the tag
+      contents: write
+      # Starts release.yml and pypi.yml
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Read the version
+        id: version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "punkt") | .version')
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - name: Create the tag
+        id: create
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" --silent 2>/dev/null; then
+            echo "$TAG already exists, nothing to release"
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" --silent
+          echo "created=true" >> "$GITHUB_OUTPUT"
+          echo "created $TAG at $GITHUB_SHA"
+      - name: Start the release workflows
+        if: ${{ steps.create.outputs.created == 'true' }}
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh workflow run release.yml --ref "$TAG" -f "tag=$TAG"
+          gh workflow run pypi.yml --ref "$TAG"

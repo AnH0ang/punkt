@@ -21,3 +21,7 @@ install-path = "~/.local/bin"
 # Whether to install an updater program. `punkt self update` does that job
 # itself, from the receipt that the installer writes either way.
 install-updater = false
+# Release CI is started by workflow_dispatch with a `tag` input instead of by
+# a tag push: tag.yml pushes the tag with GITHUB_TOKEN, and a tag pushed that
+# way starts no workflow of its own.
+dispatch-releases = true

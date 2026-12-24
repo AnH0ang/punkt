@@ -7,11 +7,10 @@
 name: PyPI
 
 on:
-  push:
-    # Same pattern as release.yml, so one tag triggers both
-    tags:
-      - '**[0-9]+.[0-9]+.[0-9]+*'
-  # Manual runs build everything but only publish when run from a tag
+  # Started by tag.yml at the tag it has just created, next to release.yml.
+  # There is no tag-push trigger: release.yml has none either, so a tag pushed
+  # by hand would publish here and nowhere else. A run from a branch builds
+  # everything and publishes nothing.
   workflow_dispatch:
 
 permissions:
