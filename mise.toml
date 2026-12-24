@@ -1,0 +1,9 @@
+[tools]
+rust = { version = "1.100", components = ["clippy", "rustfmt"] }
+
+[tasks]
+fmt = "cargo fmt --all"
+lint = "cargo clippy --all-targets -- -D warnings"
+test = "cargo test"
+ci = "cargo fmt --all --check && cargo clippy --all-targets -- -D warnings && cargo test"
+schema = "cargo run --quiet -- schema > schema/config.json"

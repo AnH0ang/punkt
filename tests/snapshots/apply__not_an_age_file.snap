@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"status\"])"
+---
+Error: notes.age ends in `.age` but is not an age file

@@ -1,0 +1,9 @@
+---
+source: tests/apply.rs
+expression: "stranger.fails(&[\"apply\"])"
+---
+decrypt ~/.config/work
+Error: the key does not open ~/.config/work.age
+
+Caused by:
+    No matching keys found

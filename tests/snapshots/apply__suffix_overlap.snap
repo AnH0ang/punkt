@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"status\"])"
+---
+Error: the template suffix `.tmpl` and the encryption suffix `.tmpl` overlap

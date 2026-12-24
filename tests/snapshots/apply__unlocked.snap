@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "other.ok(&[\"apply\"])"
+---
+decrypt ~/.config/ssh/conf.d/work

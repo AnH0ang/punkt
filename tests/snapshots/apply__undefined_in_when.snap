@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"status\"])"
+---
+Error: `when: profile.wrok` uses an undefined name

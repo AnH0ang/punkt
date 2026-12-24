@@ -1,0 +1,11 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"doctor\"])"
+---
+problem  fish/config.fish.tmpl: fish/config.fish is not ignored: add `/fish/config.fish` to .gitignore
+problem  git/user.tmpl: undefined value: `emial` is undefined (in git/user.tmpl:1)
+problem  shell/profil: link source shell/profil is not tracked: run `git add shell/profil`
+problem  hook brew-bundle: watches homebrew/Brewfil, which does not exist
+note     git hook post-merge is not installed: a pull will not apply by itself
+note     git hook post-rewrite is not installed: a pull will not apply by itself
+Error: 4 of 7 checks found a problem

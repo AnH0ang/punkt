@@ -1,0 +1,10 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"diff\", \"--profile\", \"work\"])"
+---
+--- ~/.config/git/user
++++ rendered
+@@ -1,2 +1,2 @@
+ [user]
+-	email = me@example.com
++	email = me@work.example

@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"apply\"])"
+---
+Error: git/user is tracked: run `git rm --cached git/user`

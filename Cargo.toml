@@ -1,0 +1,61 @@
+[package]
+name = "punkt"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"          # the floor set by gix 0.91
+description = "Dotfiles that live in ~/.config"
+license = "MIT"
+repository = "https://github.com/AnH0ang/punkt"
+
+[dependencies]
+age = { version = "0.13", features = ["armor", "ssh"] }
+anyhow = "1.0"
+blake3 = "1.8"
+camino = { version = "1.2", features = ["serde1"] }
+clap = { version = "4.6", features = ["derive", "string"] }
+clap_complete = "4.6"
+clap_complete_nushell = "4.6"
+dialoguer = "0.12"
+etcetera = "0.11"
+gethostname = "1.1"
+gix = { version = "0.91", default-features = false, features = [
+    "sha1",
+    "excludes",
+    "worktree-mutation",
+    "blocking-http-transport-reqwest-rust-tls",
+] }
+globset = "0.4"
+indexmap = { version = "2.15", features = ["serde"] }
+minijinja = { version = "3.1", features = ["serde"] }
+notify-debouncer-full = "0.8"
+schemars = { version = "1.2", features = ["indexmap2"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_with = { version = "3.25", features = ["schemars_1"] }
+similar = "3.3"
+tempfile = "3.27"
+whoami = "2.1"
+yaml_serde = "0.10"
+
+[dev-dependencies]
+assert_cmd = "2.2"
+insta = "1.49"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+doc_markdown = "allow"
+missing_errors_doc = "allow"
+struct_excessive_bools = "allow"
+
+[profile.release]
+lto = "thin"
+strip = true
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"

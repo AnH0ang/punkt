@@ -1,0 +1,10 @@
+---
+source: tests/apply.rs
+expression: "other.punkt(&[\"status\"])"
+---
+unsealed decrypt ~/.config/ssh/conf.d/work
+ok       render ~/.config/git/user
+ok       link   ~/.local/bin/hello -> ~/.config/bin/hello
+ok       link   ~/.profile -> ~/.config/shell/profile
+ok       link   ~/.zprofile -> ~/.config/shell/profile
+ok       hook   brew-bundle

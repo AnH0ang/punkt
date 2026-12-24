@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"run\", \"brew\"])"
+---
+Error: no hook is named `brew`

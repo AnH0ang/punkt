@@ -1,0 +1,16 @@
+---
+source: tests/apply.rs
+expression: home.ok(&args)
+---
+--- punkt/config.yaml
++++ punkt/config.yaml
+@@ -11,6 +11,7 @@
+ links:
+   shell/profile: [~/.profile, ~/.zprofile]
+   bin/*: ~/.local/bin/{{ name }}
++  shell/hushlogin: ~/.hushlogin
+ 
+ templates:
+   files:
+link   ~/.hushlogin -> ~/.config/shell/hushlogin
+track it with `git add shell/hushlogin punkt/config.yaml`

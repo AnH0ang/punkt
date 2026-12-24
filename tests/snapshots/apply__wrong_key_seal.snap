@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "stranger.fails(&[\"seal\", \"other\"])"
+---
+Error: this key does not open work.age: it is not the key this repo is sealed with

@@ -1,0 +1,8 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"status\"])"
+---
+Error: parsing ~/.config/punkt/config.yaml
+
+Caused by:
+    unknown field `linkz`, expected one of `version`, `vars`, `profiles`, `links`, `templates`, `encryption`, `hooks` at line 11 column 1

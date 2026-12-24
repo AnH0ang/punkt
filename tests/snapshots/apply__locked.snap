@@ -1,0 +1,11 @@
+---
+source: tests/apply.rs
+expression: locked
+---
+render ~/.config/git/user
+link   ~/.local/bin/hello -> ~/.config/bin/hello
+link   ~/.profile -> ~/.config/shell/profile
+link   ~/.zprofile -> ~/.config/shell/profile
+hook   brew-bundle
+locked: no key source answered
+locked, skipped: decrypt ~/.config/ssh/conf.d/work

@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"seal\", \"ssh/conf.d/work\"])"
+---
+sealed ssh/conf.d/work.age

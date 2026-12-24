@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"status\"])"
+---
+Error: two entries write ~/.local/bin/hello

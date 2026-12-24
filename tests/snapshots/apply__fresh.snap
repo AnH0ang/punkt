@@ -1,0 +1,9 @@
+---
+source: tests/apply.rs
+expression: "home.punkt(&[\"status\"])"
+---
+missing  render ~/.config/git/user
+missing  link   ~/.local/bin/hello -> ~/.config/bin/hello
+missing  link   ~/.profile -> ~/.config/shell/profile
+missing  link   ~/.zprofile -> ~/.config/shell/profile
+due      hook   brew-bundle

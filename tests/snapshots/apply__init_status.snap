@@ -1,0 +1,7 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"status\"])"
+---
+ok       link   ~/.profile -> ~/.config/shell/profile
+ok       link   ~/.zprofile -> ~/.config/shell/profile
+ok       link   ~/.ssh -> ~/.config/ssh

@@ -1,0 +1,60 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"init\"])"
+---
+--- punkt/config.yaml
++++ punkt/config.yaml
+@@ -0,0 +1,46 @@
++# punkt: ~/.config is the repo, and this file lists the exceptions.
++version: 1
++
++# Values for templates, for path strings and for `when:` in this file.
++# vars:
++#   email: me@example.com
++
++# A profile is a named overlay of vars, switched on per machine in local.yaml.
++# profiles:
++#   work:
++#     vars:
++#       email: me@work.example
++
++# Found at the top of your home directory, already pointing here.
++links:
++  shell/profile: [~/.profile, ~/.zprofile]
++  ssh: ~/.ssh
++
++# Repo path -> where it must also appear.
++# links:
++#   ssh: ~/.ssh                                # a whole directory
++#   shell/profile: [~/.profile, ~/.zprofile]   # one source, two targets
++#   bin/*: ~/.local/bin/{{ name }}             # glob with a templated target
++#   ssh/sshd_config:                           # long form
++#     to: /etc/ssh/sshd_config
++#     copy: true
++#     sudo: true
++#     when: os == "macos"
++
++# A tracked *.tmpl renders next to itself without any entry.
++# templates:
++#   files:
++#     git/user.tmpl:
++#       mode: "0600"
++
++# A tracked *.age decrypts next to itself without any entry.
++# encryption:
++#   key:
++#     - file: ~/.local/share/punkt/key
++
++# Commands around an apply, in the order written.
++# hooks:
++#   after:
++#     - name: brew-bundle
++#       run: brew bundle install --file=homebrew/Brewfile
++#       watch: homebrew/Brewfile
+--- .gitignore
++++ .gitignore
+@@ -1 +1,3 @@
+ /ssh/known_hosts
++/punkt/local.yaml
++/punkt/state/
+review the changes, then `git add punkt/config.yaml .gitignore`

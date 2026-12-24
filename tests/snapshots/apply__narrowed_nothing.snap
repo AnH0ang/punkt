@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"apply\", \"git/usr\"])"
+---
+Error: nothing in the plan is named `git/usr`: give a hook name, or a path from the repo root

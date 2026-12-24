@@ -1,0 +1,8 @@
+---
+source: tests/apply.rs
+expression: home.ok(&preview)
+---
+--- ~/.config/git/user
++++ rendered
+@@ -0,0 +1 @@
++linux riscv True

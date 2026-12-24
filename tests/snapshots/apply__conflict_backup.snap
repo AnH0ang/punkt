@@ -1,0 +1,6 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"apply\", \"--backup\"])"
+---
+backup ~/.config/git/user -> ~/.config/punkt/state/backup~/.config/git/user
+render ~/.config/git/user

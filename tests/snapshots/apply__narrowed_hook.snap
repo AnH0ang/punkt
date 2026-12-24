@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"apply\", \"brew-bundle\"])"
+---
+hook   brew-bundle

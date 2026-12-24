@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"init\"])"
+---
+Error: ~/.config is not a git work tree: run `git init ~/.config` first

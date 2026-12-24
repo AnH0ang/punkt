@@ -1,0 +1,9 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"apply\"])"
+---
+render ~/.config/git/user
+link   ~/.local/bin/hello -> ~/.config/bin/hello
+link   ~/.profile -> ~/.config/shell/profile
+link   ~/.zprofile -> ~/.config/shell/profile
+hook   brew-bundle

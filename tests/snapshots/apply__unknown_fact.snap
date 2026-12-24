@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"status\", \"--fact\", \"oss=linux\"])"
+---
+Error: `oss` is not a fact: os, arch, hostname, user, home, repo or env.NAME

@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: home.fails(&args)
+---
+Error: ~/.hushlogin is a symlink, not a file

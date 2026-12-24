@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"rekey\", \"--old-key\", old_key.to_str().unwrap()])"
+---
+rekeyed work.age

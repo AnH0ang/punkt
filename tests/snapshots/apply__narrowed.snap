@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"apply\", \"git/user.tmpl\"])"
+---
+render ~/.config/git/user

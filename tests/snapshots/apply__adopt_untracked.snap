@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"status\"])"
+---
+Error: link source shell/hushlogin is not tracked: run `git add shell/hushlogin`

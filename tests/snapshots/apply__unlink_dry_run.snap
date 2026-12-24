@@ -1,0 +1,10 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"unlink\", \"--dry-run\"])"
+---
+stale    remove ~/.local/bin/hello
+stale    remove ~/.profile
+stale    remove ~/.zprofile
+stale    forget ~/.config/git/user
+stale    remove ~/.config/.git/hooks/post-merge
+stale    remove ~/.config/.git/hooks/post-rewrite

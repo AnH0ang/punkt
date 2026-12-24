@@ -1,0 +1,7 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"doctor\"])"
+---
+note     git hook post-merge is not installed: a pull will not apply by itself
+note     git hook post-rewrite is not installed: a pull will not apply by itself
+ok       6 checks, no problems

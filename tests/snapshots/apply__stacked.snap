@@ -1,0 +1,13 @@
+---
+source: tests/apply.rs
+expression: "other.ok(&[\"clone\", home.repo().to_str().unwrap()])"
+---
+decrypt ~/.config/app/conf.tmpl
+decrypt ~/.config/app/token
+render ~/.config/app/env
+render ~/.config/git/user
+render ~/.config/app/conf
+link   ~/.local/bin/hello -> ~/.config/bin/hello
+link   ~/.profile -> ~/.config/shell/profile
+link   ~/.zprofile -> ~/.config/shell/profile
+hook   brew-bundle

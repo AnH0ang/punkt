@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "bare.ok(&[\"clone\", origin.repo().to_str().unwrap()])"
+---
+this repo has no punkt/config.yaml: run `punkt init`

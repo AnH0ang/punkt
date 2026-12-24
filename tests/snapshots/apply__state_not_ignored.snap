@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"apply\"])"
+---
+Error: punkt/state/ is not ignored: add `/punkt/state/` to .gitignore

@@ -1,0 +1,339 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Config",
+  "type": "object",
+  "properties": {
+    "encryption": {
+      "$ref": "#/$defs/Encryption"
+    },
+    "hooks": {
+      "$ref": "#/$defs/Hooks"
+    },
+    "links": {
+      "description": "Repo path -> where it must also appear.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/LinkForm"
+      },
+      "default": {}
+    },
+    "profiles": {
+      "description": "Named overlays of `vars`, switched on per machine in `local.yaml`.\nThe order written is the order they are laid on: the last one wins.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Profile"
+      }
+    },
+    "templates": {
+      "$ref": "#/$defs/Templates"
+    },
+    "vars": {
+      "description": "Values for templates, for `{{ }}` in paths and for `when:`.",
+      "type": "object",
+      "additionalProperties": true,
+      "default": {}
+    },
+    "version": {
+      "description": "Schema version; punkt refuses a newer one than it knows.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "version"
+  ],
+  "$defs": {
+    "Encryption": {
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Secret"
+          }
+        },
+        "key": {
+          "description": "Where the key comes from. The first source that answers wins.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KeySource"
+          }
+        },
+        "suffix": {
+          "$ref": "#/$defs/Suffix"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Hook": {
+      "type": "object",
+      "properties": {
+        "always": {
+          "description": "Due on every apply.",
+          "type": "boolean",
+          "default": false
+        },
+        "name": {
+          "description": "Unique; used by `punkt run` and in the state file.",
+          "type": "string"
+        },
+        "run": {
+          "description": "A shell command, run from the repo root.",
+          "type": "string"
+        },
+        "watch": {
+          "description": "Paths whose content makes the hook due again.",
+          "$ref": "#/$defs/OneOrMany(string,PreferOne)",
+          "default": []
+        },
+        "when": {
+          "$ref": "#/$defs/When",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "run"
+      ]
+    },
+    "Hooks": {
+      "description": "Commands around an apply, in the order written.",
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hook"
+          }
+        },
+        "before": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hook"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "KeySource": {
+      "description": "One place the key can come from: `- op: op://Private/punkt/key`.",
+      "type": "object",
+      "properties": {
+        "command": {
+          "description": "A shell command that prints the key.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "env": {
+          "description": "An environment variable that holds the key.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file": {
+          "description": "An age key file.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "op": {
+          "description": "A 1Password reference, read through `op read`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ssh": {
+          "description": "An SSH private key file.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "when": {
+          "$ref": "#/$defs/When",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "Link": {
+      "type": "object",
+      "properties": {
+        "copy": {
+          "description": "Write a real file and track its hash instead of symlinking.",
+          "type": "boolean",
+          "default": false
+        },
+        "mode": {
+          "description": "Permissions for a copy. The default is the mode of the source.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Mode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sudo": {
+          "description": "Allow elevation for this target.",
+          "type": "boolean",
+          "default": false
+        },
+        "to": {
+          "description": "One target or a list. `~` and `{{ }}` are allowed; a relative\ntarget is inside the repo.",
+          "$ref": "#/$defs/OneOrMany(string,PreferOne)"
+        },
+        "when": {
+          "$ref": "#/$defs/When",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "to"
+      ]
+    },
+    "LinkForm": {
+      "description": "`source: target` is short for `source: {to: target}`.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OneOrMany(string,PreferOne)"
+        },
+        {
+          "$ref": "#/$defs/Link"
+        }
+      ]
+    },
+    "Mode": {
+      "description": "A file mode, written as an octal string: `mode: \"0600\"`.",
+      "type": "string"
+    },
+    "OneOrMany(string,PreferOne)": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "Profile": {
+      "description": "A named overlay of `vars`.",
+      "type": "object",
+      "properties": {
+        "vars": {
+          "type": "object",
+          "additionalProperties": true,
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "Secret": {
+      "description": "Settings for one encrypted file.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "description": "Permissions of the decrypted file. The default is `0600`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Mode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "when": {
+          "$ref": "#/$defs/When",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "Suffix": {
+      "description": "A file-name suffix such as `.tmpl`: a dot, then anything but a slash.",
+      "type": "string"
+    },
+    "Template": {
+      "description": "Settings for one template.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "description": "Permissions of the output. The default is `0644`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Mode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "readonly": {
+          "description": "Write the output without write permission.",
+          "type": "boolean",
+          "default": false
+        },
+        "to": {
+          "description": "Output path inside the repo. The default is the path without the suffix.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vars": {
+          "description": "Extra variables for this file only.",
+          "type": "object",
+          "additionalProperties": true,
+          "default": {}
+        },
+        "when": {
+          "$ref": "#/$defs/When",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "Templates": {
+      "description": "`templates:` and `encryption:` have one shape: a suffix that finds the\nfiles, and optional settings per file.",
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Template"
+          }
+        },
+        "suffix": {
+          "$ref": "#/$defs/Suffix"
+        }
+      },
+      "additionalProperties": false
+    },
+    "When": {
+      "description": "A Jinja expression, or a plain YAML boolean.",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    }
+  }
+}

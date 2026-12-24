@@ -1,0 +1,10 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"apply\"])"
+---
+render ~/.config/git/user
+link   ~/.local/bin/hello -> ~/.config/bin/hello
+link   ~/.profile -> ~/.config/shell/profile
+link   ~/.zprofile -> ~/.config/shell/profile
+hook   brew-bundle
+Error: hook `brew-bundle` failed and stays due

@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.ok(&[\"init\"])"
+---
+~/.config/punkt/config.yaml exists: nothing to do
