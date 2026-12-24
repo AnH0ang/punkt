@@ -1,6 +1,6 @@
 [package]
 name = "punkt"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.95"          # the floor set by gix 0.91
 description = "Dotfiles that live in ~/.config"
