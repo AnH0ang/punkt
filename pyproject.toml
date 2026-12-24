@@ -1,0 +1,24 @@
+[build-system]
+requires = ["maturin>=1.0,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "punkt"
+# version, description and license come from Cargo.toml
+dynamic = ["version", "description", "license"]
+readme = "README.md"
+requires-python = ">=3.8"
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Rust",
+    "Topic :: System :: Systems Administration",
+]
+
+[project.urls]
+Repository = "https://github.com/AnH0ang/punkt"
+
+[tool.maturin]
+# Ship the compiled binary as-is; there is no Python module
+bindings = "bin"
