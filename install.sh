@@ -7,6 +7,9 @@
 #   PUNKT_VERSION      release tag to install, e.g. v0.1.0 (default: latest)
 #   PUNKT_INSTALL_DIR  where the binary goes (default: ~/.local/bin)
 #   PUNKT_BASE_URL     download the archive from here instead of GitHub Releases
+#
+# It also writes an install receipt to ~/.config/punkt/punkt-receipt.json, which
+# `punkt self update` needs. Keep that file out of git: `punkt init` ignores it.
 
 set -eu
 
@@ -83,6 +86,31 @@ verify() {
   got:      $got"
 }
 
+# write_receipt DIR VERSION
+#
+# `punkt self update` replaces only a binary that a receipt describes. The
+# format is the one of the cargo-dist installer, which the update then runs.
+write_receipt() {
+    case "$2" in
+        [0-9]*.[0-9]*.[0-9]*) ;;
+        *)
+            say "warning: could not read the installed version, so \`$BIN self update\` will not work" >&2
+            return 0
+            ;;
+    esac
+
+    # Absolute, and escaped for JSON.
+    prefix=$(CDPATH='' cd -- "$1" && pwd | sed 's/\\/\\\\/g; s/"/\\"/g')
+    home="${XDG_CONFIG_HOME:-$HOME/.config}/$BIN"
+    source="{\"release_type\":\"github\",\"owner\":\"${REPO%/*}\",\"name\":\"${REPO#*/}\",\"app_name\":\"$BIN\"}"
+    # This script leaves shell profiles alone, so an update does too.
+    receipt="{\"install_prefix\":\"$prefix\",\"install_layout\":\"flat\",\"binaries\":[\"$BIN\"],\"cdylibs\":[],\"cstaticlibs\":[],\"source\":$source,\"version\":\"$2\",\"provider\":{\"source\":\"install.sh\",\"version\":\"1.0.0\"},\"binary_aliases\":{},\"modify_path\":false}"
+
+    if ! { mkdir -p "$home" && printf '%s\n' "$receipt" >"$home/$BIN-receipt.json"; } 2>/dev/null; then
+        say "warning: could not write $home/$BIN-receipt.json, so \`$BIN self update\` will not work" >&2
+    fi
+}
+
 main() {
     detect_target
 
@@ -122,7 +150,10 @@ Is there a release with a binary for $target?"
     chmod 755 "$dir/.$BIN.tmp.$$"
     mv -f "$dir/.$BIN.tmp.$$" "$dir/$BIN"
 
-    say "Installed $("$dir/$BIN" --version 2>/dev/null || say "$BIN") to $dir/$BIN"
+    # Prints "punkt 0.1.0".
+    installed=$("$dir/$BIN" --version 2>/dev/null || true)
+    say "Installed ${installed:-$BIN} to $dir/$BIN"
+    write_receipt "$dir" "${installed#* }"
 
     case ":$PATH:" in
         *":$dir:"*) ;;
