@@ -96,6 +96,19 @@ curl --proto '=https' --tlsv1.2 -LsSf https://github.com/AnH0ang/punkt/releases/
 cargo install --locked --git https://github.com/AnH0ang/punkt
 ```
 
+### Updating
+
+A punkt from the installer updates itself:
+
+```console
+$ punkt self update
+updated punkt 0.1.0 -> 0.2.0
+```
+
+`punkt self update --check` only says whether a newer release exists. A punkt
+from `cargo install` is updated with the same command that installed it. See
+[`punkt self update`](#punkt-self-update).
+
 ### Shell completions
 
 `punkt completions <shell>` prints a script for `bash`, `zsh`, `fish` or
@@ -154,6 +167,7 @@ $ punkt init
 +++ .gitignore
 +/punkt/local.yaml
 +/punkt/state/
++/punkt/punkt-receipt.json
 review the changes, then `git add punkt/config.yaml .gitignore`
 ```
 
@@ -269,6 +283,8 @@ insists that an apply leaves `git status` clean:
 - Everything punkt writes inside the repo (a rendered file, a decrypted file, a
   link with a relative target) must be untracked and ignored.
 - `punkt/state/` and `punkt/local.yaml` must be ignored. `punkt init` adds both.
+  It also ignores `punkt/punkt-receipt.json`, which the installer writes for
+  [`punkt self update`](#punkt-self-update).
 
 When a rule is broken, punkt stops before it changes anything and prints the
 line to add:
@@ -824,6 +840,7 @@ Commands:
   unlink       Remove every link, output and git hook punkt created
   doctor       Check the setup and report every problem, not just the first
   completions  Print a completion script to stdout
+  self         Manage the punkt binary itself
 ```
 
 `punkt` without a command is `punkt status`. Every command works on the repo at
@@ -936,7 +953,7 @@ punkt init [--no-git-hooks]
 ```
 
 Adds punkt to a `~/.config` that is a git repo and does not use punkt yet. It
-writes the starter `punkt/config.yaml`, an empty `punkt/local.yaml` and the two
+writes the starter `punkt/config.yaml`, an empty `punkt/local.yaml` and the
 lines in `.gitignore`, shows all of it as a diff, and leaves the commit to you.
 Run again, it does nothing.
 
@@ -1041,6 +1058,29 @@ punkt completions <bash|zsh|fish|nushell>
 
 See [Shell completions](#shell-completions).
 
+### `punkt self update`
+
+```text
+punkt self update [VERSION]
+punkt self update --check
+```
+
+Replaces the binary with the latest release from GitHub, through the same
+installer that put it there. With a `VERSION` such as `0.2.0` it installs that
+release, which is also the way back to an older one. `--check` changes nothing
+and says whether a newer release exists.
+
+The installer leaves a receipt at `punkt/punkt-receipt.json`: where it put the
+binary, and which release. punkt updates only a binary that the receipt
+describes. One that came from `cargo install` or a package manager gets an
+error instead, and is updated the way it was installed.
+
+The receipt describes this machine, so it does not belong in git. `punkt init`
+adds it to `.gitignore`, and `punkt doctor` names the line when it is missing.
+
+Set `PUNKT_GITHUB_TOKEN` to a GitHub token when the unauthenticated rate limit
+gets in the way.
+
 ## Reference
 
 ### Files
@@ -1052,6 +1092,7 @@ See [Shell completions](#shell-completions).
 | `punkt/local.yaml`               | This machine's profiles, variables and key sources. Ignored.     |
 | `punkt/state/state.json`         | What punkt created here, as paths and hashes. Ignored.           |
 | `punkt/state/backup/`            | What `apply --backup` moved out of the way, under its full path. |
+| `punkt/punkt-receipt.json`       | Where the installer put punkt, for `self update`. Ignored.       |
 | `.git/hooks/post-merge`, `post-rewrite` | Run `punkt apply` after a pull.                           |
 
 ### `config.yaml`

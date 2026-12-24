@@ -45,7 +45,7 @@ impl Machine {
         let config: Config = read_yaml(&config_file)?;
         ensure!(
             config.version == 1,
-            "config version {} needs a newer punkt",
+            "config version {} needs a newer punkt: run `punkt self update`",
             config.version
         );
         check(&config)?;
