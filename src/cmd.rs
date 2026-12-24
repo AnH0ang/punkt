@@ -17,7 +17,7 @@ use crate::apply::{Conflicts, apply};
 use crate::cli::Preview;
 use crate::config::{Config, Local, Mode};
 use crate::crypt::{self, Key, Terminal};
-use crate::dirs::{Dirs, STATE};
+use crate::dirs::{Dirs, RECEIPT, STATE};
 use crate::files::{hash, write_atomic};
 use crate::machine::{Machine, read_yaml};
 use crate::plan::{self, Action, Status, Step, plan};
@@ -302,6 +302,7 @@ pub fn init(dirs: &Dirs, git_hooks: bool) -> Result<()> {
     let private = [
         ("punkt/local.yaml", "/punkt/local.yaml"),
         ("punkt/state/state.json", "/punkt/state/"),
+        (RECEIPT, "/punkt/punkt-receipt.json"),
     ];
     for (path, line) in private {
         if !repo.is_ignored(Utf8Path::new(path))? {
@@ -703,6 +704,9 @@ pub fn doctor(dirs: &Dirs) -> Result<()> {
         if !m.repo.hooks_dir().join(name).exists() {
             println!("note     git hook {name} is not installed: a pull will not apply by itself");
         }
+    }
+    if dirs.repo.join(RECEIPT).exists() && !m.repo.is_ignored(Utf8Path::new(RECEIPT))? {
+        println!("note     {RECEIPT} belongs to this machine: add `/{RECEIPT}` to .gitignore");
     }
 
     ensure!(

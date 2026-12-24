@@ -2,4 +2,4 @@
 source: tests/apply.rs
 expression: "home.fails(&[\"status\"])"
 ---
-Error: config version 2 needs a newer punkt
+Error: config version 2 needs a newer punkt: run `punkt self update`

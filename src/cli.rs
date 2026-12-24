@@ -94,6 +94,12 @@ pub enum Command {
     Doctor,
     /// Print a completion script to stdout
     Completions { shell: Shell },
+    /// Manage the punkt binary itself
+    #[command(name = "self")]
+    Self_ {
+        #[command(subcommand)]
+        action: SelfAction,
+    },
     /// Print the JSON Schema of config.yaml
     #[command(hide = true)]
     Schema,
@@ -150,6 +156,19 @@ fn pair(text: &str) -> Result<(String, String), String> {
 pub enum ProfileAction {
     /// Switch on exactly these profiles; none switches every profile off
     Use { names: Vec<String> },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum SelfAction {
+    /// Replace this binary with the latest release, or with the one named
+    Update {
+        /// The release to install instead of the latest, for example `0.2.0`
+        #[arg(conflicts_with = "check")]
+        version: Option<String>,
+        /// Only say whether a newer release exists
+        #[arg(long)]
+        check: bool,
+    },
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]

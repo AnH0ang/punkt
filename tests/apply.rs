@@ -755,6 +755,27 @@ fn doctor_reports_every_problem() {
 }
 
 #[test]
+fn self_update_is_only_for_a_binary_from_the_installer() {
+    let home = Home::new();
+    // Without a receipt, cargo or a package manager installed this binary.
+    insta::assert_snapshot!("self_update_no_receipt", home.fails(&["self", "update"]));
+
+    // A receipt for another directory is not about this binary either.
+    let prefix = home.path().join(".local/bin");
+    let receipt = format!(
+        r#"{{"install_prefix":"{}","binaries":["punkt"],"source":{{"release_type":"github","owner":"AnH0ang","name":"punkt","app_name":"punkt"}},"version":"0.1.0","provider":{{"source":"cargo-dist","version":"0.34.0"}},"modify_path":true}}"#,
+        prefix.display()
+    );
+    home.write("punkt/punkt-receipt.json", &receipt);
+    let elsewhere = home.fails(&["self", "update", "--check"]);
+    let expected = "Error: the installer put punkt in ~/.local/bin, and this one is ";
+    assert!(elsewhere.starts_with(expected), "{elsewhere}");
+
+    // The receipt names this machine's install, so doctor wants it ignored.
+    insta::assert_snapshot!("doctor_receipt", home.ok(&["doctor"]));
+}
+
+#[test]
 fn a_secret_is_sealed_once_and_decrypted_on_another_machine() {
     let home = Home::new();
     let key = home.with_key();

@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"self\", \"update\"])"
+---
+Error: punkt was not installed by its installer script: update it the way you installed it
