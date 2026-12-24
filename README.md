@@ -1065,8 +1065,8 @@ punkt self update [VERSION]
 punkt self update --check
 ```
 
-Replaces the binary with the latest release from GitHub, through the same
-installer that put it there. With a `VERSION` such as `0.2.0` it installs that
+Replaces the binary with the latest release from GitHub, through the installer
+script of that release. With a `VERSION` such as `0.2.0` it installs that
 release, which is also the way back to an older one. `--check` changes nothing
 and says whether a newer release exists.
 
