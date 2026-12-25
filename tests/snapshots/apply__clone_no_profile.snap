@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"clone\", url])"
+---
+Error: the repo declares profiles and there is no terminal to ask on: run the clone again with `--profile <NAME>`, one of home, work

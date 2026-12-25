@@ -18,7 +18,7 @@
       "default": {}
     },
     "profiles": {
-      "description": "Named overlays of `vars`, switched on per machine in `local.yaml`.\nThe order written is the order they are laid on: the last one wins.",
+      "description": "Named overlays of `vars`. When any is declared, each machine picks\nexactly one in `local.yaml`.",
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/Profile"

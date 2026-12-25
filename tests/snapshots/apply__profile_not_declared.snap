@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"apply\"])"
+---
+Error: profile `work` is not declared: config.yaml declares no profiles

@@ -200,7 +200,7 @@ commit.
 punkt clone https://github.com/you/dotfiles
 ```
 
-`clone` puts the repo at `~/.config`, asks which [profiles](#profiles) this
+`clone` puts the repo at `~/.config`, asks which [profile](#profiles) this
 machine uses, installs the [git hooks](#git-hooks) and applies. Files that are
 already in `~/.config` stay as they are, and `git status` shows where they
 differ from the repo. `punkt clone --dry-run <url>` fetches the repo and prints
@@ -323,6 +323,7 @@ vars:
     sign: true
 
 profiles:
+  home: {}
   work:
     vars:
       email: me@work.example
@@ -451,17 +452,18 @@ vars:
 | `home`        | `/home/an`              |                                                     |
 | `repo`        | `/home/an/.config`      |                                                     |
 | `env.NAME`    | `env.EDITOR`            | The environment punkt was started with.             |
-| `profile.NAME`| `profile.work`          | `true` or `false`, for every declared profile.      |
+| `profile.NAME`| `profile.work`          | `true` for the machine's profile, else `false`.     |
 
 A variable cannot take the name of a fact.
 
 #### Profiles
 
-A profile is a named overlay of `vars`. It is declared in `config.yaml` and
-switched on per machine:
+A profile is a named overlay of `vars`. It is declared in `config.yaml`, and
+every machine uses exactly one:
 
 ```yaml
 profiles:
+  home: {}
   work:
     vars:
       email: me@work.example
@@ -469,12 +471,21 @@ profiles:
 
 ```console
 $ punkt profile
+* home
   work
 $ punkt profile use work
-profiles: [work]; `punkt apply` converges
+profile: work; `punkt apply` converges
 $ punkt profile
+  home
 * work
 ```
+
+[`punkt clone`](#punkt-clone) asks for the profile, and
+[`punkt profile use`](#punkt-profile) changes it. A machine that has none
+stops with an error that lists the names; it never runs with a profile left
+out. A profile without variables of its own, like `home` above, is the way to
+say "none of the others". A repo that declares no profiles has nothing to
+choose.
 
 Beyond its variables, a profile is a flag: `when: profile.work` switches a
 link, a template, a secret, a key source or a hook on for the machines that
@@ -485,7 +496,7 @@ use it.
 Later wins:
 
 1. `vars` in `config.yaml`
-2. the `vars` of each active profile, in the order `config.yaml` declares them
+2. the `vars` of the machine's profile
 3. `vars` in [`local.yaml`](#localyaml)
 4. `vars` of a single template, under `templates.files`, for that file only
 
@@ -508,7 +519,7 @@ $ punkt status --fact os=linux --fact hostname=server --fact env.CI=1
 ```
 
 `--fact` sets `os`, `arch`, `hostname`, `user`, `home`, `repo` or `env.NAME`.
-`--profile` replaces the profiles of `local.yaml` and can be repeated.
+`--profile` replaces the profile of `local.yaml`.
 
 ### Templates
 
@@ -772,7 +783,7 @@ Hooks get this environment in addition to your own:
 | Variable          | Value                                                                    |
 | ----------------- | ------------------------------------------------------------------------ |
 | `PUNKT_OS`        | The `os` fact.                                                           |
-| `PUNKT_PROFILES`  | The active profiles, separated by spaces.                                |
+| `PUNKT_PROFILE`   | The machine's profile; empty when the repo declares none.                |
 | `PUNKT_VAR_<NAME>`| Each variable that is a string, a number or a boolean. `email` becomes `PUNKT_VAR_EMAIL`; a character that is not a letter or digit becomes `_`. |
 
 `punkt run <name>` runs one hook now, due or not. `punkt apply --no-hooks`
@@ -802,7 +813,7 @@ defined is an error, so `profile.wrok` does not silently mean "no".
 `punkt/local.yaml` belongs to one machine and is never tracked.
 
 ```yaml
-profiles: [work]
+profile: work
 
 vars:
   email: me@client.example
@@ -814,8 +825,8 @@ encryption:
 
 | Key              | Meaning                                                                  |
 | ---------------- | ------------------------------------------------------------------------ |
-| `profiles`       | The profiles that are on. Each has to be declared in `config.yaml`.      |
-| `vars`           | Variables for this machine. They win over `config.yaml` and every profile. |
+| `profile`        | The machine's profile. Required once `config.yaml` declares any.         |
+| `vars`           | Variables for this machine. They win over `config.yaml` and the profile. |
 | `encryption.key` | Key sources for this machine. They replace the tracked list, not extend it. |
 
 `punkt profile use` writes this file. It keeps the other keys and drops comments.
@@ -826,7 +837,7 @@ encryption:
 Usage: punkt [COMMAND]
 
 Commands:
-  clone        Put an existing dotfiles repo at ~/.config, choose profiles and apply
+  clone        Put an existing dotfiles repo at ~/.config, choose the profile and apply
   init         Add punkt to a ~/.config repo that does not use it yet
   apply        Converge this machine: decrypt, render, link, prune, run hooks
   status       One line per link, template, secret and hook
@@ -836,7 +847,7 @@ Commands:
   rekey        Decrypt every secret with the old key and seal it to the current one
   keygen       Print a new key to stdout, and its public half to stderr
   run          Run one hook now, due or not
-  profile      Show or change the active profiles
+  profile      Show the profiles, or switch this machine to another one
   unlink       Remove every link, output and git hook punkt created
   doctor       Check the setup and report every problem, not just the first
   completions  Print a completion script to stdout
@@ -853,7 +864,7 @@ error and exits with 1.
 ### `punkt status`
 
 ```text
-punkt status [--fact NAME=VALUE]... [--profile NAME]...
+punkt status [--fact NAME=VALUE]... [--profile NAME]
 ```
 
 Prints the plan: one line per step, with its [status](#statuses). Reads only.
@@ -863,7 +874,7 @@ With `--fact` and `--profile` it shows the plan of
 ### `punkt diff`
 
 ```text
-punkt diff [PATHS]... [--fact NAME=VALUE]... [--profile NAME]...
+punkt diff [PATHS]... [--fact NAME=VALUE]... [--profile NAME]
 ```
 
 Shows, as a unified diff, the content that `apply` would write over what is on
@@ -930,7 +941,7 @@ A hook file that already exists is left as it is, and punkt asks you to add
 ### `punkt clone`
 
 ```text
-punkt clone <URL> [-n | --dry-run] [--no-git-hooks]
+punkt clone <URL> [--profile NAME] [-n | --dry-run] [--no-git-hooks]
 ```
 
 Puts a dotfiles repo at `~/.config` and applies it. The URL is whatever
@@ -942,9 +953,11 @@ Puts a dotfiles repo at `~/.config` and applies it. The URL is whatever
 - `~/.config` is already a clone of the same URL: the clone is skipped and the
   rest goes on. A different origin is an error.
 
-When the repo declares profiles and the machine has no `local.yaml`, `clone`
-asks which ones to switch on. A repo without `punkt/config.yaml` is cloned and
-left for `punkt init`.
+When the repo declares [profiles](#profiles), `clone` asks which one this
+machine uses and writes it to `local.yaml`. `--profile` answers the question
+up front. Without a terminal to ask on, `clone` stops before it applies and
+names the flag. A machine that has a profile already is not asked again. A
+repo without `punkt/config.yaml` is cloned and left for `punkt init`.
 
 ### `punkt init`
 
@@ -1009,12 +1022,12 @@ Runs one hook now, whether it is due or not, and records the run.
 
 ```text
 punkt profile
-punkt profile use [NAMES]...
+punkt profile use <NAME>
 ```
 
-Without arguments, lists the declared profiles and marks the active ones with
-`*`. `use` switches on exactly the profiles named; without a name it switches
-all of them off. It changes `local.yaml` only, and `punkt apply` then converges.
+Without arguments, lists the declared profiles and marks the machine's one
+with `*`. `use` switches to the profile named, in place of the one before. It
+changes `local.yaml` only, and `punkt apply` then converges.
 
 ### `punkt unlink`
 
@@ -1089,7 +1102,7 @@ gets in the way.
 | -------------------------------- | ---------------------------------------------------------------- |
 | `~/.config`                      | The repo. `$XDG_CONFIG_HOME` when that is set, on macOS too.     |
 | `punkt/config.yaml`              | The tracked config.                                              |
-| `punkt/local.yaml`               | This machine's profiles, variables and key sources. Ignored.     |
+| `punkt/local.yaml`               | This machine's profile, variables and key sources. Ignored.      |
 | `punkt/state/state.json`         | What punkt created here, as paths and hashes. Ignored.           |
 | `punkt/state/backup/`            | What `apply --backup` moved out of the way, under its full path. |
 | `punkt/punkt-receipt.json`       | Where the installer put punkt, for `self update`. Ignored.       |

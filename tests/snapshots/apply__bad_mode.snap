@@ -5,4 +5,4 @@ expression: "home.fails(&[\"status\"])"
 Error: parsing ~/.config/punkt/config.yaml
 
 Caused by:
-    templates.files.git/user.tmpl: invalid digit found in string at line 18 column 7
+    templates.files.git/user.tmpl: invalid digit found in string at line 19 column 7

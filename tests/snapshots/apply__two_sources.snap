@@ -5,4 +5,4 @@ expression: "home.fails(&[\"status\"])"
 Error: parsing ~/.config/punkt/config.yaml
 
 Caused by:
-    encryption.key: a key source names exactly one of op, ssh, file, command, env at line 28 column 5
+    encryption.key: a key source names exactly one of op, ssh, file, command, env at line 29 column 5

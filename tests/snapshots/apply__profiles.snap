@@ -2,4 +2,5 @@
 source: tests/apply.rs
 expression: "home.ok(&[\"profile\"])"
 ---
+* home
   work

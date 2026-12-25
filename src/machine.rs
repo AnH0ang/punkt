@@ -35,7 +35,7 @@ impl Machine {
         Self::preview(dirs, &Preview::default())
     }
 
-    /// Load, with the facts and profiles of another machine laid over this one.
+    /// Load, with the facts and the profile of another machine laid over this one.
     pub fn preview(dirs: Dirs, preview: &Preview) -> Result<Self> {
         let config_file = dirs.config_file();
         ensure!(
@@ -50,21 +50,9 @@ impl Machine {
         );
         check(&config)?;
 
-        let local_file = dirs.local_file();
-        // A file that holds only comments is an empty one.
-        let mut local = if local_file.exists() {
-            read_yaml::<Option<Local>>(&local_file)?.unwrap_or_default()
-        } else {
-            Local::default()
-        };
-        if !preview.profile.is_empty() {
-            for name in &preview.profile {
-                ensure!(
-                    config.profiles.contains_key(name),
-                    "profile `{name}` is not declared in config.yaml"
-                );
-            }
-            local.profiles.clone_from(&preview.profile);
+        let mut local = read_local(&dirs)?;
+        if preview.profile.is_some() {
+            local.profile.clone_from(&preview.profile);
         }
 
         let repo = Repo::open(&dirs.repo)?;
@@ -126,6 +114,16 @@ fn check(config: &Config) -> Result<()> {
 pub fn read_yaml<T: DeserializeOwned>(path: &Utf8Path) -> Result<T> {
     let text = std::fs::read_to_string(path).with_context(|| format!("reading {path}"))?;
     yaml_serde::from_str(&text).with_context(|| format!("parsing {path}"))
+}
+
+/// `local.yaml`. A missing file is an empty one, and so is a file that holds
+/// only comments.
+pub fn read_local(dirs: &Dirs) -> Result<Local> {
+    let local_file = dirs.local_file();
+    if !local_file.exists() {
+        return Ok(Local::default());
+    }
+    Ok(read_yaml::<Option<Local>>(&local_file)?.unwrap_or_default())
 }
 
 /// The key sources that apply on this machine, and the key once one of

@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"apply\"])"
+---
+Error: no profile is selected: run `punkt profile use <NAME>` with one of home, work

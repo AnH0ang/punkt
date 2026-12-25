@@ -1,0 +1,5 @@
+---
+source: tests/apply.rs
+expression: "home.fails(&[\"clone\", \"--profile\", \"wrok\", url])"
+---
+Error: profile `wrok` is not declared in config.yaml: it declares home, work

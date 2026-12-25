@@ -8,18 +8,19 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail, ensure};
 use camino::{Utf8Path, Utf8PathBuf};
-use dialoguer::{MultiSelect, Password};
+use dialoguer::{Password, Select};
 use notify_debouncer_full::new_debouncer;
 use notify_debouncer_full::notify::RecursiveMode;
 use similar::TextDiff;
 
 use crate::apply::{Conflicts, apply};
 use crate::cli::Preview;
-use crate::config::{Config, Local, Mode};
+use crate::config::{Config, Mode};
+use crate::context;
 use crate::crypt::{self, Key, Terminal};
 use crate::dirs::{Dirs, RECEIPT, STATE};
 use crate::files::{hash, write_atomic};
-use crate::machine::{Machine, read_yaml};
+use crate::machine::{Machine, read_local, read_yaml};
 use crate::plan::{self, Action, Status, Step, plan};
 use crate::repo::{self, Repo};
 use crate::state::Sealed;
@@ -194,9 +195,9 @@ fn announce(steps: &[Step], announced: &mut BTreeSet<String>) {
     }
 }
 
-/// Bring the repo to `~/.config`, whatever is there already. `false` means
-/// the repo does not use punkt yet.
-pub fn clone(url: &str, dirs: &Dirs, git_hooks: bool) -> Result<bool> {
+/// Bring the repo to `~/.config`, whatever is there already, and settle the
+/// machine's profile. `false` means the repo does not use punkt yet.
+pub fn clone(url: &str, dirs: &Dirs, profile: Option<&str>, git_hooks: bool) -> Result<bool> {
     let dir = &dirs.repo;
     if dir.join(".git").exists() {
         let origin = Repo::open(dir)?.origin_url().unwrap_or_default();
@@ -219,16 +220,25 @@ pub fn clone(url: &str, dirs: &Dirs, git_hooks: bool) -> Result<bool> {
         return Ok(false);
     }
     let config: Config = read_yaml(&config_file)?;
-    let local_file = dirs.local_file();
-    if !local_file.exists() && !config.profiles.is_empty() && std::io::stdin().is_terminal() {
-        let names: Vec<&String> = config.profiles.keys().collect();
-        let chosen = MultiSelect::new()
-            .with_prompt("Profiles for this machine")
-            .items(&names)
-            .interact()?;
-        let profiles: Vec<&String> = chosen.into_iter().map(|index| names[index]).collect();
-        let local = yaml_serde::to_string(&serde_json::json!({ "profiles": profiles }))?;
-        write_atomic(&local_file, local.as_bytes(), Mode(0o644))?;
+    match profile {
+        Some(name) => select_profile(dirs, &config, name)?,
+        // Nothing to choose, or a machine that has chosen before.
+        None if config.profiles.is_empty() || read_local(dirs)?.profile.is_some() => {}
+        None => {
+            let names: Vec<&String> = config.profiles.keys().collect();
+            ensure!(
+                std::io::stdin().is_terminal(),
+                "the repo declares profiles and there is no terminal to ask on: \
+                 run the clone again with `--profile <NAME>`, one of {}",
+                context::profile_names(&config)
+            );
+            let chosen = Select::new()
+                .with_prompt("Profile for this machine")
+                .items(&names)
+                .default(0)
+                .interact()?;
+            select_profile(dirs, &config, names[chosen])?;
+        }
     }
     if git_hooks {
         install_git_hooks(&Repo::open(dir)?)?;
@@ -318,7 +328,7 @@ pub fn init(dirs: &Dirs, git_hooks: bool) -> Result<()> {
 
     write_atomic(&config_file, config.as_bytes(), Mode(0o644))?;
     if !dirs.local_file().exists() {
-        write_atomic(&dirs.local_file(), b"profiles: []\n", Mode(0o644))?;
+        write_atomic(&dirs.local_file(), LOCAL.as_bytes(), Mode(0o644))?;
     }
     if ignored != ignore {
         write_atomic(&ignore_file, ignored.as_bytes(), Mode(0o644))?;
@@ -333,6 +343,10 @@ pub fn init(dirs: &Dirs, git_hooks: bool) -> Result<()> {
     println!("review the changes, then `git add punkt/config.yaml .gitignore`");
     Ok(())
 }
+
+/// The starter `local.yaml`: the starter config declares no profiles, so
+/// there is none to choose yet.
+const LOCAL: &str = "# What this machine chooses. Never tracked.\n# profile: work\n";
 
 /// Symlinks at the top of the home directory that already point into the
 /// repo: source -> targets, as `links:` wants them.
@@ -387,8 +401,10 @@ version: 1
 # vars:
 #   email: me@example.com
 
-# A profile is a named overlay of vars, switched on per machine in local.yaml.
+# A profile is a named overlay of vars. Once any is declared, every machine
+# uses exactly one: `punkt clone` asks for it, `punkt profile use` changes it.
 # profiles:
+#   home: {{}}
 #   work:
 #     vars:
 #       email: me@work.example
@@ -546,46 +562,43 @@ fn add_link(config: &str, source: &str, to: &str) -> String {
     lines.join("\n") + "\n"
 }
 
-/// Show the profiles, or switch on exactly the ones named.
-pub fn profile(dirs: &Dirs, names: Option<&[String]>) -> Result<()> {
+/// The declared profiles, with a mark on the one this machine uses.
+pub fn profiles(dirs: &Dirs) -> Result<()> {
     let config: Config = read_yaml(&dirs.config_file())?;
-    let local_file = dirs.local_file();
-    let Some(names) = names else {
-        let local = if local_file.exists() {
-            read_yaml::<Option<Local>>(&local_file)?.unwrap_or_default()
+    let local = read_local(dirs)?;
+    for name in config.profiles.keys() {
+        let mark = if local.profile.as_ref() == Some(name) {
+            '*'
         } else {
-            Local::default()
+            ' '
         };
-        for name in config.profiles.keys() {
-            let mark = if local.profiles.contains(name) {
-                '*'
-            } else {
-                ' '
-            };
-            println!("{mark} {name}");
-        }
-        return Ok(());
-    };
-    for name in names {
-        ensure!(
-            config.profiles.contains_key(name),
-            "profile `{name}` is not declared in config.yaml"
-        );
+        println!("{mark} {name}");
     }
+    Ok(())
+}
+
+/// `punkt profile use <name>`: make it the machine's one profile.
+pub fn use_profile(dirs: &Dirs, name: &str) -> Result<()> {
+    select_profile(dirs, &read_yaml(&dirs.config_file())?, name)
+}
+
+fn select_profile(dirs: &Dirs, config: &Config, name: &str) -> Result<()> {
+    context::declared(config, name)?;
     // local.yaml is short and never committed, so it is rewritten whole.
+    let local_file = dirs.local_file();
     let mut local = if local_file.exists() {
         read_yaml::<Option<yaml_serde::Mapping>>(&local_file)?.unwrap_or_default()
     } else {
         yaml_serde::Mapping::new()
     };
-    local.insert("profiles".into(), names.to_vec().into());
+    // punkt 0.1 kept a list here, which no longer loads.
+    local.remove("profiles");
+    local.insert("profile".into(), name.into());
     write_atomic(
         &local_file,
         yaml_serde::to_string(&local)?.as_bytes(),
         Mode(0o644),
-    )?;
-    println!("profiles: [{}]; `punkt apply` converges", names.join(", "));
-    Ok(())
+    )
 }
 
 /// Remove every link, output and git hook punkt created.
