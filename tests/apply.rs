@@ -772,6 +772,9 @@ fn self_update_is_only_for_a_binary_from_the_installer() {
     assert!(elsewhere.starts_with(expected), "{elsewhere}");
 
     // The receipt names this machine's install, so doctor wants it ignored.
+    // So do the env scripts that the installer writes when it edits PATH.
+    home.write("punkt/env.sh", "export PATH=\"$HOME/.local/bin:$PATH\"\n");
+    home.write("punkt/env.fish", "fish_add_path \"$HOME/.local/bin\"\n");
     insta::assert_snapshot!("doctor_receipt", home.ok(&["doctor"]));
 }
 

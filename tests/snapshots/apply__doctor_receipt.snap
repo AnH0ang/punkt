@@ -5,4 +5,6 @@ expression: "home.ok(&[\"doctor\"])"
 note     git hook post-merge is not installed: a pull will not apply by itself
 note     git hook post-rewrite is not installed: a pull will not apply by itself
 note     punkt/punkt-receipt.json belongs to this machine: add `/punkt/punkt-receipt.json` to .gitignore
+note     punkt/env.sh belongs to this machine: add `/punkt/env.sh` to .gitignore
+note     punkt/env.fish belongs to this machine: add `/punkt/env.fish` to .gitignore
 ok       6 checks, no problems

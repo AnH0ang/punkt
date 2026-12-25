@@ -6,9 +6,12 @@ use etcetera::base_strategy::{BaseStrategy, Xdg};
 /// The state directory, relative to the repo.
 pub const STATE: &str = "punkt/state";
 
-/// What the installer script writes for `punkt self update`, relative to
-/// the repo. It names this machine's install, so it is not for git.
-pub const RECEIPT: &str = "punkt/punkt-receipt.json";
+/// What the installer script writes into the repo, relative to it: the
+/// receipt for `punkt self update`, and the env scripts that its lines in the
+/// shell profiles source. They name this machine's install, so they are not
+/// for git.
+pub const INSTALLER_FILES: [&str; 3] =
+    ["punkt/punkt-receipt.json", "punkt/env.sh", "punkt/env.fish"];
 
 #[derive(Debug, Clone)]
 pub struct Dirs {

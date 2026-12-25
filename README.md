@@ -90,6 +90,17 @@ git support built in, through [gitoxide](https://github.com/GitoxideLabs/gitoxid
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/AnH0ang/punkt/releases/latest/download/punkt-installer.sh | sh
 ```
 
+When `~/.local/bin` is not on your `PATH` yet, the installer puts it there. It
+writes `punkt/env.sh`, `punkt/env.fish` and `fish/conf.d/punkt.env.fish` in
+`~/.config`, and appends a line that sources `env.sh` to `.profile`, `.zshrc`
+and the bash profiles. If punkt manages those files, the line shows up as a
+change in your repo. Set `PUNKT_NO_MODIFY_PATH` to keep the installer out of
+them, and put `~/.local/bin` on your `PATH` yourself:
+
+```sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/AnH0ang/punkt/releases/latest/download/punkt-installer.sh | PUNKT_NO_MODIFY_PATH=1 sh
+```
+
 **From source**, with Rust 1.95 or later:
 
 ```sh
@@ -168,6 +179,8 @@ $ punkt init
 +/punkt/local.yaml
 +/punkt/state/
 +/punkt/punkt-receipt.json
++/punkt/env.sh
++/punkt/env.fish
 review the changes, then `git add punkt/config.yaml .gitignore`
 ```
 
@@ -283,8 +296,9 @@ insists that an apply leaves `git status` clean:
 - Everything punkt writes inside the repo (a rendered file, a decrypted file, a
   link with a relative target) must be untracked and ignored.
 - `punkt/state/` and `punkt/local.yaml` must be ignored. `punkt init` adds both.
-  It also ignores `punkt/punkt-receipt.json`, which the installer writes for
-  [`punkt self update`](#punkt-self-update).
+  It also ignores what the installer writes there: `punkt/punkt-receipt.json`
+  for [`punkt self update`](#punkt-self-update), and the env scripts
+  `punkt/env.sh` and `punkt/env.fish`.
 
 When a rule is broken, punkt stops before it changes anything and prints the
 line to add:
@@ -1075,8 +1089,12 @@ binary, and which release. punkt updates only a binary that the receipt
 describes. One that came from `cargo install` or a package manager gets an
 error instead, and is updated the way it was installed.
 
-The receipt describes this machine, so it does not belong in git. `punkt init`
-adds it to `.gitignore`, and `punkt doctor` names the line when it is missing.
+The receipt describes this machine, so it does not belong in git, and neither
+do the installer's env scripts next to it. `punkt init` adds them to
+`.gitignore`, and `punkt doctor` names the line when one is missing.
+
+An update edits your shell profiles only if the install did: the receipt
+records `PUNKT_NO_MODIFY_PATH`.
 
 Set `PUNKT_GITHUB_TOKEN` to a GitHub token when the unauthenticated rate limit
 gets in the way.
@@ -1093,6 +1111,7 @@ gets in the way.
 | `punkt/state/state.json`         | What punkt created here, as paths and hashes. Ignored.           |
 | `punkt/state/backup/`            | What `apply --backup` moved out of the way, under its full path. |
 | `punkt/punkt-receipt.json`       | Where the installer put punkt, for `self update`. Ignored.       |
+| `punkt/env.sh`, `punkt/env.fish` | Put `~/.local/bin` on `PATH`, if the installer had to. Ignored.  |
 | `.git/hooks/post-merge`, `post-rewrite` | Run `punkt apply` after a pull.                           |
 
 ### `config.yaml`
