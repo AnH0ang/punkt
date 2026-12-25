@@ -18,7 +18,7 @@ use crate::cli::Preview;
 use crate::config::{Config, Mode};
 use crate::context;
 use crate::crypt::{self, Key, Terminal};
-use crate::dirs::{Dirs, RECEIPT, STATE};
+use crate::dirs::{Dirs, INSTALLER_FILES, STATE};
 use crate::files::{hash, write_atomic};
 use crate::machine::{Machine, read_local, read_yaml};
 use crate::plan::{self, Action, Status, Step, plan};
@@ -309,17 +309,17 @@ pub fn init(dirs: &Dirs, git_hooks: bool) -> Result<()> {
     let ignore_file = dirs.repo.join(".gitignore");
     let ignore = std::fs::read_to_string(&ignore_file).unwrap_or_default();
     let mut ignored = ignore.clone();
-    let private = [
-        ("punkt/local.yaml", "/punkt/local.yaml"),
-        ("punkt/state/state.json", "/punkt/state/"),
-        (RECEIPT, "/punkt/punkt-receipt.json"),
+    let mut private = vec![
+        ("punkt/local.yaml", "/punkt/local.yaml".to_owned()),
+        ("punkt/state/state.json", "/punkt/state/".to_owned()),
     ];
+    private.extend(INSTALLER_FILES.map(|path| (path, format!("/{path}"))));
     for (path, line) in private {
         if !repo.is_ignored(Utf8Path::new(path))? {
             if !ignored.is_empty() && !ignored.ends_with('\n') {
                 ignored.push('\n');
             }
-            ignored.push_str(line);
+            ignored.push_str(&line);
             ignored.push('\n');
         }
     }
@@ -718,8 +718,10 @@ pub fn doctor(dirs: &Dirs) -> Result<()> {
             println!("note     git hook {name} is not installed: a pull will not apply by itself");
         }
     }
-    if dirs.repo.join(RECEIPT).exists() && !m.repo.is_ignored(Utf8Path::new(RECEIPT))? {
-        println!("note     {RECEIPT} belongs to this machine: add `/{RECEIPT}` to .gitignore");
+    for path in INSTALLER_FILES {
+        if dirs.repo.join(path).exists() && !m.repo.is_ignored(Utf8Path::new(path))? {
+            println!("note     {path} belongs to this machine: add `/{path}` to .gitignore");
+        }
     }
 
     ensure!(

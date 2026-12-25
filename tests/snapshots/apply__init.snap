@@ -55,9 +55,11 @@ expression: "home.ok(&[\"init\"])"
 +#       watch: homebrew/Brewfile
 --- .gitignore
 +++ .gitignore
-@@ -1 +1,4 @@
+@@ -1 +1,6 @@
  /ssh/known_hosts
 +/punkt/local.yaml
 +/punkt/state/
 +/punkt/punkt-receipt.json
++/punkt/env.sh
++/punkt/env.fish
 review the changes, then `git add punkt/config.yaml .gitignore`
