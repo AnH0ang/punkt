@@ -22,10 +22,13 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Put an existing dotfiles repo at ~/.config, choose profiles and apply
+    /// Put an existing dotfiles repo at ~/.config, choose the profile and apply
     Clone {
         /// The repo to clone, as `git clone` takes it
         url: String,
+        /// The profile of this machine; without it, clone asks
+        #[arg(long, value_name = "NAME")]
+        profile: Option<String>,
         /// Fetch the repo, then print the plan instead of applying it
         #[arg(short = 'n', long)]
         dry_run: bool,
@@ -79,7 +82,7 @@ pub enum Command {
         /// The hook's `name:` in the config
         hook: String,
     },
-    /// Show or change the active profiles
+    /// Show the profiles, or switch this machine to another one
     Profile {
         #[command(subcommand)]
         action: Option<ProfileAction>,
@@ -142,9 +145,9 @@ pub struct Preview {
     /// Override a fact, for example `--fact os=linux`
     #[arg(long, value_name = "NAME=VALUE", value_parser = pair)]
     pub fact: Vec<(String, String)>,
-    /// Use these profiles instead of the ones in local.yaml
+    /// Use this profile instead of the one in local.yaml
     #[arg(long, value_name = "NAME")]
-    pub profile: Vec<String>,
+    pub profile: Option<String>,
 }
 
 fn pair(text: &str) -> Result<(String, String), String> {
@@ -154,8 +157,8 @@ fn pair(text: &str) -> Result<(String, String), String> {
 
 #[derive(Debug, Subcommand)]
 pub enum ProfileAction {
-    /// Switch on exactly these profiles; none switches every profile off
-    Use { names: Vec<String> },
+    /// Make this the machine's profile, in place of the one it has
+    Use { name: String },
 }
 
 #[derive(Debug, Subcommand)]
@@ -193,7 +196,7 @@ pub fn completions(shell: Shell, hooks: &[String], profiles: &[String]) {
     if !profiles.is_empty() {
         cmd = cmd.mut_subcommand("profile", |profile| {
             profile.mut_subcommand("use", |r#use| {
-                r#use.mut_arg("names", |arg| arg.value_parser(names(profiles)))
+                r#use.mut_arg("name", |arg| arg.value_parser(names(profiles)))
             })
         });
     }

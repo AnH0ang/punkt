@@ -4,7 +4,7 @@ expression: "home.ok(&[\"init\"])"
 ---
 --- punkt/config.yaml
 +++ punkt/config.yaml
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,48 @@
 +# punkt: ~/.config is the repo, and this file lists the exceptions.
 +version: 1
 +
@@ -12,8 +12,10 @@ expression: "home.ok(&[\"init\"])"
 +# vars:
 +#   email: me@example.com
 +
-+# A profile is a named overlay of vars, switched on per machine in local.yaml.
++# A profile is a named overlay of vars. Once any is declared, every machine
++# uses exactly one: `punkt clone` asks for it, `punkt profile use` changes it.
 +# profiles:
++#   home: {}
 +#   work:
 +#     vars:
 +#       email: me@work.example

@@ -13,6 +13,7 @@ vars:
   email: me@example.com
 
 profiles:
+  home: {}
   work:
     vars:
       email: me@work.example
@@ -51,6 +52,8 @@ impl Home {
         home.write("bin/hello", "#!/bin/sh\necho hello\n");
         home.write("homebrew/Brewfile", "brew \"fish\"\n");
         home.write("punkt/config.yaml", CONFIG);
+        // Ignored, so a clone of this repo has to choose for itself.
+        home.write("punkt/local.yaml", "profile: home\n");
         // Fixtures may use the git binary. punkt itself never does.
         home.git(&["init", "--quiet", "--initial-branch", "main"]);
         home.commit("fixture");
@@ -161,7 +164,7 @@ impl Home {
     /// A second machine: an empty home that clones this one's repo.
     fn cloned(&self) -> Self {
         let other = Self::empty();
-        other.ok(&["clone", self.repo().to_str().unwrap()]);
+        other.ok(&["clone", "--profile", "home", self.repo().to_str().unwrap()]);
         other
     }
 
@@ -217,16 +220,16 @@ fn a_profile_changes_the_render_and_diff_shows_it() {
     assert_eq!(home.ok(&["diff"]), "");
 
     home.ok(&["profile", "use", "work"]);
-    assert_eq!(home.read("punkt/local.yaml"), "profiles:\n- work\n");
+    assert_eq!(home.read("punkt/local.yaml"), "profile: work\n");
     insta::assert_snapshot!("profiles_work", home.ok(&["profile"]));
     insta::assert_snapshot!("diff", home.ok(&["diff"]));
     home.ok(&["apply"]);
     assert_eq!(home.read("git/user"), "[user]\n\temail = me@work.example\n");
 
-    // `local.yaml` wins over every profile.
+    // `local.yaml` wins over the profile.
     home.write(
         "punkt/local.yaml",
-        "profiles: [work]\nvars:\n  email: me@client.example\n",
+        "profile: work\nvars:\n  email: me@client.example\n",
     );
     home.ok(&["apply"]);
     assert_eq!(
@@ -237,6 +240,43 @@ fn a_profile_changes_the_render_and_diff_shows_it() {
         "undeclared_profile",
         home.fails(&["profile", "use", "wrok"])
     );
+    // Switching keeps the other keys, and takes exactly one name.
+    home.ok(&["profile", "use", "home"]);
+    assert_eq!(
+        home.read("punkt/local.yaml"),
+        "profile: home\nvars:\n  email: me@client.example\n"
+    );
+    home.fails(&["profile", "use"]);
+    home.fails(&["profile", "use", "home", "work"]);
+}
+
+#[test]
+fn a_machine_always_has_one_profile() {
+    let home = Home::new();
+    // A machine that has not chosen does nothing until it has.
+    home.write("punkt/local.yaml", "# nothing yet\n");
+    insta::assert_snapshot!("no_profile", home.fails(&["apply"]));
+    assert!(!home.repo().join("git/user").exists());
+    insta::assert_snapshot!("profiles_none", home.ok(&["profile"]));
+    // A preview names its own.
+    home.ok(&["status", "--profile", "work"]);
+
+    // The list punkt 0.1 wrote is replaced, not kept beside the new key.
+    home.write("punkt/local.yaml", "profiles: [work]\n");
+    home.fails(&["apply"]);
+    home.ok(&["profile", "use", "work"]);
+    assert_eq!(home.read("punkt/local.yaml"), "profile: work\n");
+    home.ok(&["apply"]);
+
+    // A repo without profiles has nothing to choose.
+    let plain = CONFIG.replace(
+        "profiles:\n  home: {}\n  work:\n    vars:\n      email: me@work.example\n",
+        "",
+    );
+    home.write("punkt/config.yaml", &plain);
+    insta::assert_snapshot!("profile_not_declared", home.fails(&["apply"]));
+    home.write("punkt/local.yaml", "");
+    home.ok(&["apply"]);
 }
 
 #[test]
@@ -317,7 +357,7 @@ fn a_hook_watches_a_rendered_output_and_sees_the_variables() {
     let home = Home::new();
     let config = CONFIG.replace(
         "run: echo bundle >> ~/hooks.log\n      watch: homebrew/Brewfile",
-        "run: echo \"$PUNKT_VAR_EMAIL $PUNKT_PROFILES\" >> ~/hooks.log\n      watch: git/user",
+        "run: echo \"$PUNKT_VAR_EMAIL $PUNKT_PROFILE\" >> ~/hooks.log\n      watch: git/user",
     );
     home.write("punkt/config.yaml", &config);
     home.ok(&["apply"]);
@@ -327,7 +367,7 @@ fn a_hook_watches_a_rendered_output_and_sees_the_variables() {
     home.ok(&["apply"]);
     home.ok(&["apply"]);
     let log = std::fs::read_to_string(home.path().join("hooks.log")).unwrap();
-    assert_eq!(log, "me@example.com \nme@work.example work\n");
+    assert_eq!(log, "me@example.com home\nme@work.example work\n");
 }
 
 #[test]
@@ -486,7 +526,7 @@ fn an_unknown_key_is_an_error() {
 }
 
 #[test]
-fn facts_and_profiles_can_be_previewed() {
+fn facts_and_the_profile_can_be_previewed() {
     let home = Home::new();
     home.write("git/user.tmpl", "{{ os }} {{ arch }} {{ profile.work }}\n");
     let config = CONFIG.replace(
@@ -538,8 +578,6 @@ fn paths_are_templates_and_dotfiles_render() {
             "      mode: \"0600\"\n    zsh/.zshrc.tmpl:\n      to: shell/env\n      readonly: true\n      vars:\n        email: other@example.com\n",
         );
     home.write("punkt/config.yaml", &config);
-    // An empty local.yaml switches nothing on.
-    home.write("punkt/local.yaml", "# nothing yet\n");
     home.commit("more");
     home.ok(&["apply"]);
 
@@ -588,15 +626,40 @@ fn clone_brings_a_repo_to_an_empty_home() {
     let origin = Home::new();
     let home = Home::empty();
     let url = origin.repo();
-    insta::assert_snapshot!("clone", home.ok(&["clone", url.to_str().unwrap()]));
-    assert_eq!(home.read("git/user"), "[user]\n\temail = me@example.com\n");
+    let url = url.to_str().unwrap();
+    insta::assert_snapshot!("clone", home.ok(&["clone", "--profile", "work", url]));
+    assert_eq!(home.read("punkt/local.yaml"), "profile: work\n");
+    assert_eq!(home.read("git/user"), "[user]\n\temail = me@work.example\n");
     assert!(home.path().join(".profile").is_symlink());
     assert_eq!(home.git(&["status", "--porcelain"]), "");
 
-    // Again, with the same origin: nothing left to do.
-    assert_eq!(home.ok(&["clone", url.to_str().unwrap()]), "");
+    // Again, with the same origin: the profile is chosen, nothing left to do.
+    assert_eq!(home.ok(&["clone", url]), "");
     let other = home.fails(&["clone", "https://example.com/other.git"]);
     assert!(other.contains("is already a repo"), "{other}");
+}
+
+#[test]
+fn clone_without_a_terminal_needs_the_profile_named() {
+    let origin = Home::new();
+    let home = Home::empty();
+    let url = origin.repo();
+    let url = url.to_str().unwrap();
+    // The repo arrives, and nothing is applied before the profile is known.
+    insta::assert_snapshot!("clone_no_profile", home.fails(&["clone", url]));
+    assert!(!home.repo().join("punkt/local.yaml").exists());
+    assert!(!home.path().join(".profile").exists());
+    insta::assert_snapshot!(
+        "clone_undeclared_profile",
+        home.fails(&["clone", "--profile", "wrok", url])
+    );
+
+    home.ok(&["clone", "--profile", "home", url]);
+    assert_eq!(home.read("punkt/local.yaml"), "profile: home\n");
+    assert!(home.path().join(".profile").is_symlink());
+    // Naming another one on a later clone switches.
+    home.ok(&["clone", "--profile", "work", url]);
+    assert_eq!(home.read("git/user"), "[user]\n\temail = me@work.example\n");
 }
 
 #[test]
@@ -605,7 +668,9 @@ fn clone_keeps_the_files_that_are_already_there() {
     let home = Home::empty();
     home.write("shell/profile", "export EDITOR=vi\n");
     home.write("nvim/init.lua", "-- local\n");
-    home.ok(&["clone", "--no-git-hooks", origin.repo().to_str().unwrap()]);
+    let url = origin.repo();
+    let clone = ["clone", "--no-git-hooks", "--profile", "home"];
+    home.ok(&[&clone[..], &[url.to_str().unwrap()]].concat());
     assert_eq!(home.read("shell/profile"), "export EDITOR=vi\n");
     assert_eq!(
         home.git(&["status", "--porcelain"]),
@@ -626,7 +691,9 @@ fn clone_keeps_the_files_that_are_already_there() {
 fn clone_dry_run_shows_the_plan_and_a_repo_without_punkt_stops() {
     let origin = Home::new();
     let home = Home::empty();
-    let plan = home.ok(&["clone", "--dry-run", origin.repo().to_str().unwrap()]);
+    let url = origin.repo();
+    let dry_run = ["clone", "--dry-run", "--profile", "home"];
+    let plan = home.ok(&[&dry_run[..], &[url.to_str().unwrap()]].concat());
     assert!(
         plan.contains("missing  render ~/.config/git/user"),
         "{plan}"
@@ -679,7 +746,8 @@ fn init_scaffolds_a_repo_that_does_not_use_punkt() {
     link("shell/profile", ".zprofile");
 
     insta::assert_snapshot!("init", home.ok(&["init"]));
-    assert_eq!(home.read("punkt/local.yaml"), "profiles: []\n");
+    // The starter config declares no profiles, so there is none to choose.
+    assert!(home.read("punkt/local.yaml").contains("# profile: work\n"));
     assert!(home.repo().join(".git/hooks/post-rewrite").exists());
     // The existing links are found, and the first apply takes them over.
     insta::assert_snapshot!("init_status", home.ok(&["status"]));
@@ -799,7 +867,7 @@ fn a_secret_is_sealed_once_and_decrypted_on_another_machine() {
 
     // Another machine, without the key: locked, and the rest goes on.
     let other = Home::empty();
-    let locked = other.ok(&["clone", home.repo().to_str().unwrap()]);
+    let locked = other.ok(&["clone", "--profile", "home", home.repo().to_str().unwrap()]);
     insta::assert_snapshot!("locked", locked);
     assert!(other.repo().join("git/user").exists());
 
@@ -855,7 +923,7 @@ fn a_pulled_secret_overwrites_and_an_edit_on_both_sides_is_a_conflict() {
     home.commit("a secret");
     let other = Home::empty();
     std::fs::write(other.path().join("key"), &key).unwrap();
-    other.ok(&["clone", home.repo().to_str().unwrap()]);
+    other.ok(&["clone", "--profile", "home", home.repo().to_str().unwrap()]);
     assert_eq!(other.read("work"), "first\n");
 
     // The ciphertext changed, as after a pull: the plaintext follows.
@@ -920,7 +988,7 @@ fn a_decrypted_file_can_be_a_template_and_an_include() {
     std::fs::write(other.path().join("key"), &key).unwrap();
     insta::assert_snapshot!(
         "stacked",
-        other.ok(&["clone", home.repo().to_str().unwrap()])
+        other.ok(&["clone", "--profile", "home", home.repo().to_str().unwrap()])
     );
     assert_eq!(other.read("app/conf"), "email = me@example.com\n");
     assert_eq!(other.read("app/env"), "TOKEN=s3cret\n");
@@ -930,7 +998,7 @@ fn a_decrypted_file_can_be_a_template_and_an_include() {
 
     // Without the key, the readers wait with the secret.
     let locked = Home::empty();
-    let waiting = locked.ok(&["clone", home.repo().to_str().unwrap()]);
+    let waiting = locked.ok(&["clone", "--profile", "home", home.repo().to_str().unwrap()]);
     assert!(!waiting.contains("app/env"), "{waiting}");
     assert!(locked.repo().join("git/user").exists());
 }
@@ -966,12 +1034,12 @@ fn rekey_moves_every_secret_to_the_new_key() {
 
     let with_new = Home::empty();
     std::fs::write(with_new.path().join("key"), &new).unwrap();
-    with_new.ok(&["clone", home.repo().to_str().unwrap()]);
+    with_new.ok(&["clone", "--profile", "home", home.repo().to_str().unwrap()]);
     assert_eq!(with_new.read("work"), "first\n");
 
     let with_old = Home::empty();
     std::fs::write(with_old.path().join("key"), &old).unwrap();
-    let refused = with_old.fails(&["clone", home.repo().to_str().unwrap()]);
+    let refused = with_old.fails(&["clone", "--profile", "home", home.repo().to_str().unwrap()]);
     assert!(refused.contains("the key does not open"), "{refused}");
 }
 
@@ -1004,10 +1072,10 @@ fn key_sources_are_asked_in_order() {
 
     // `local.yaml` replaces the tracked list.
     let third = Home::empty();
-    third.ok(&["clone", home.repo().to_str().unwrap()]);
+    third.ok(&["clone", "--profile", "home", home.repo().to_str().unwrap()]);
     third.write(
         "punkt/local.yaml",
-        "encryption:\n  key:\n    - file: punkt/key\n",
+        "profile: home\nencryption:\n  key:\n    - file: punkt/key\n",
     );
     third.write("punkt/key", &key);
     third.ok(&["apply"]);

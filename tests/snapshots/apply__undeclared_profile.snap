@@ -2,4 +2,4 @@
 source: tests/apply.rs
 expression: "home.fails(&[\"profile\", \"use\", \"wrok\"])"
 ---
-Error: profile `wrok` is not declared in config.yaml
+Error: profile `wrok` is not declared in config.yaml: it declares home, work

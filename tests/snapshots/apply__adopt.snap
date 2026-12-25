@@ -4,7 +4,7 @@ expression: home.ok(&args)
 ---
 --- punkt/config.yaml
 +++ punkt/config.yaml
-@@ -11,6 +11,7 @@
+@@ -12,6 +12,7 @@
  links:
    shell/profile: [~/.profile, ~/.zprofile]
    bin/*: ~/.local/bin/{{ name }}

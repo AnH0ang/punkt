@@ -18,8 +18,8 @@ pub struct Config {
     /// Values for templates, for `{{ }}` in paths and for `when:`.
     #[serde(default)]
     pub vars: Vars,
-    /// Named overlays of `vars`, switched on per machine in `local.yaml`.
-    /// The order written is the order they are laid on: the last one wins.
+    /// Named overlays of `vars`. When any is declared, each machine picks
+    /// exactly one in `local.yaml`.
     #[serde(default)]
     pub profiles: IndexMap<String, Profile>,
     /// Repo path -> where it must also appear.
@@ -313,12 +313,12 @@ pub struct Hook {
     pub when: When,
 }
 
-/// `punkt/local.yaml`: what this machine switches on. Never tracked.
+/// `punkt/local.yaml`: what this machine chooses. Never tracked.
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Local {
-    #[serde(default)]
-    pub profiles: Vec<String>,
+    /// The machine's one profile. Required as soon as the config declares any.
+    pub profile: Option<String>,
     #[serde(default)]
     pub vars: Vars,
     pub encryption: Option<LocalEncryption>,

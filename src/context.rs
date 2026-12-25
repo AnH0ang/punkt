@@ -1,13 +1,13 @@
 //! Facts, profiles and variables: everything a template may read.
 use std::collections::BTreeMap;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use camino::{Utf8Path, Utf8PathBuf};
 use minijinja::value::Serde;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::config::{Config, Local, Vars};
+use crate::config::{Config, Local, Profile, Vars};
 
 /// What punkt finds out about the machine by itself.
 #[derive(Debug, Serialize)]
@@ -67,24 +67,40 @@ impl Facts {
     }
 }
 
-/// `vars`, then each active profile in the order `config.yaml` declares
-/// them, then `local.vars`.
+/// `vars`, then the machine's profile, then `local.vars`. A repo that
+/// declares profiles has exactly one of them selected on every machine.
 pub fn variables(config: &Config, local: &Local) -> Result<Vars> {
-    if let Some(unknown) = local
-        .profiles
-        .iter()
-        .find(|name| !config.profiles.contains_key(*name))
-    {
-        bail!("profile `{unknown}` in local.yaml is not declared in config.yaml");
-    }
     let mut vars = config.vars.clone();
-    for (name, profile) in &config.profiles {
-        if local.profiles.contains(name) {
-            merge(&mut vars, &profile.vars);
-        }
+    match &local.profile {
+        Some(name) => merge(&mut vars, &declared(config, name)?.vars),
+        None => ensure!(
+            config.profiles.is_empty(),
+            "no profile is selected: run `punkt profile use <NAME>` with one of {}",
+            profile_names(config)
+        ),
     }
     merge(&mut vars, &local.vars);
     Ok(vars)
+}
+
+/// The profile of that name, or an error that lists the ones there are.
+pub fn declared<'a>(config: &'a Config, name: &str) -> Result<&'a Profile> {
+    config.profiles.get(name).with_context(|| {
+        if config.profiles.is_empty() {
+            format!("profile `{name}` is not declared: config.yaml declares no profiles")
+        } else {
+            format!(
+                "profile `{name}` is not declared in config.yaml: it declares {}",
+                profile_names(config)
+            )
+        }
+    })
+}
+
+/// The declared profiles, as an error message lists them.
+pub fn profile_names(config: &Config) -> String {
+    let names: Vec<&str> = config.profiles.keys().map(String::as_str).collect();
+    names.join(", ")
 }
 
 /// The variables, the facts and a flag per declared profile, as one value.
@@ -101,7 +117,12 @@ pub fn build(
     let flags = config
         .profiles
         .keys()
-        .map(|name| (name.clone(), Value::Bool(local.profiles.contains(name))))
+        .map(|name| {
+            (
+                name.clone(),
+                Value::Bool(local.profile.as_ref() == Some(name)),
+            )
+        })
         .collect();
     let builtin = facts
         .into_iter()
@@ -114,12 +135,15 @@ pub fn build(
     Ok(minijinja::Value::from(Serde(root)))
 }
 
-/// What a hook receives: `PUNKT_OS`, `PUNKT_PROFILES` and each scalar
+/// What a hook receives: `PUNKT_OS`, `PUNKT_PROFILE` and each scalar
 /// variable as `PUNKT_VAR_NAME`.
 pub fn hook_env(vars: &Vars, local: &Local, facts: &Facts) -> Vec<(String, String)> {
     let mut env = vec![
         ("PUNKT_OS".to_owned(), facts.os.clone()),
-        ("PUNKT_PROFILES".to_owned(), local.profiles.join(" ")),
+        (
+            "PUNKT_PROFILE".to_owned(),
+            local.profile.clone().unwrap_or_default(),
+        ),
     ];
     for (name, value) in vars {
         let text = match value {
@@ -188,23 +212,29 @@ mod tests {
     }
 
     #[test]
-    fn profiles_overlay_in_the_order_they_are_declared() {
+    fn exactly_one_profile_is_selected_once_any_is_declared() {
         let config: Config = yaml_serde::from_str(
-            "version: 1\nvars: {email: base}\nprofiles:\n  work: {vars: {email: work}}\n  client: {vars: {email: client}}\n",
+            "version: 1\nvars: {email: base}\nprofiles:\n  home: {}\n  work: {vars: {email: work}}\n",
         )
         .unwrap();
-        // Neither the alphabet nor the order in local.yaml decides.
-        let local = Local {
-            profiles: vec!["client".into(), "work".into()],
+        let on = |name: &str| Local {
+            profile: Some(name.into()),
             ..Local::default()
         };
-        assert_eq!(variables(&config, &local).unwrap()["email"], "client");
+        assert_eq!(variables(&config, &on("work")).unwrap()["email"], "work");
+        assert_eq!(variables(&config, &on("home")).unwrap()["email"], "base");
 
-        let local = Local {
-            profiles: vec!["work".into()],
-            ..Local::default()
-        };
-        assert_eq!(variables(&config, &local).unwrap()["email"], "work");
+        let none = variables(&config, &Local::default()).unwrap_err();
+        assert!(none.to_string().contains("one of home, work"), "{none}");
+        let unknown = variables(&config, &on("wrok")).unwrap_err();
+        assert!(unknown.to_string().contains("`wrok`"), "{unknown}");
+
+        // Without profiles there is nothing to select.
+        let plain: Config = yaml_serde::from_str("version: 1\nvars: {email: base}\n").unwrap();
+        assert_eq!(
+            variables(&plain, &Local::default()).unwrap()["email"],
+            "base"
+        );
     }
 
     #[test]

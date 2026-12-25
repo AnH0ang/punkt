@@ -58,10 +58,11 @@ fn main() -> Result<()> {
         Command::Run { hook } => cmd::run_hook(&dirs, &hook)?,
         Command::Clone {
             url,
+            profile,
             dry_run,
             no_git_hooks,
         } => {
-            if cmd::clone(&url, &dirs, !no_git_hooks)? {
+            if cmd::clone(&url, &dirs, profile.as_deref(), !no_git_hooks)? {
                 if dry_run {
                     cmd::dry_run(&dirs, |_| true)?;
                 } else {
@@ -74,10 +75,13 @@ fn main() -> Result<()> {
         Command::Seal { paths } => cmd::seal(&dirs, &paths)?,
         Command::Rekey { old_key } => cmd::rekey(&dirs, &old_key)?,
         Command::Keygen { passphrase } => cmd::keygen(passphrase)?,
-        Command::Profile { action: None } => cmd::profile(&dirs, None)?,
+        Command::Profile { action: None } => cmd::profiles(&dirs)?,
         Command::Profile {
-            action: Some(ProfileAction::Use { names }),
-        } => cmd::profile(&dirs, Some(&names))?,
+            action: Some(ProfileAction::Use { name }),
+        } => {
+            cmd::use_profile(&dirs, &name)?;
+            println!("profile: {name}; `punkt apply` converges");
+        }
         Command::Unlink { dry_run } => cmd::unlink(&dirs, dry_run)?,
         Command::Doctor => cmd::doctor(&dirs)?,
         Command::Completions { shell } => {
