@@ -1210,6 +1210,16 @@ its own home directory, and compare what it prints with the snapshots in
 Every command builds the same read-only plan (`src/plan.rs`), and only
 `src/apply.rs` changes the machine.
 
+### Releases
+
+[release-please](https://github.com/googleapis/release-please) cuts the
+releases from the commits on `main`, so their messages follow
+[Conventional Commits](https://www.conventionalcommits.org). It keeps a pull
+request open that bumps the version and writes `CHANGELOG.md`, and merging
+that pull request publishes the release to GitHub and PyPI. Before 1.0 a
+`fix:` or a `feat:` bumps the patch version and a breaking change, `feat!:`
+for one, bumps the minor version.
+
 ## License
 
 [MIT](LICENSE)

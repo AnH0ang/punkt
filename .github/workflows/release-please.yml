@@ -1,0 +1,54 @@
+# Keeps a release pull request open on main, and releases when it is merged.
+#
+# On every push to main, release-please reads the conventional commits since
+# the last release and opens or updates a pull request that bumps the version
+# in Cargo.toml and Cargo.lock and writes CHANGELOG.md. Merging that pull
+# request is the release: the next run tags the merge commit, creates a draft
+# GitHub Release with the changelog entry as its notes, and starts the
+# workflows that publish it. release-please-config.json holds the settings and
+# .release-please-manifest.json the last released version.
+#
+# The release is a draft so that it stays hidden until release.yml has
+# uploaded the binaries and the installer to it, which then publishes it.
+#
+# A tag created with GITHUB_TOKEN starts no workflow of its own, so release.yml
+# and pypi.yml are started here by workflow_dispatch, which GITHUB_TOKEN is
+# allowed to do. Both run at the tag, so they build the tagged commit.
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# Two merges in a row must not both try to cut the same release
+concurrency: release-please
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      # Pushes the release branch, the tag and the draft release
+      contents: write
+      # Opens and updates the release pull request
+      pull-requests: write
+      # Labels the release pull request
+      issues: write
+      # Starts release.yml and pypi.yml
+      actions: write
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      - name: Start the release workflows
+        if: ${{ steps.release.outputs.release_created == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          gh workflow run release.yml --ref "$TAG" -f "tag=$TAG"
+          gh workflow run pypi.yml --ref "$TAG"

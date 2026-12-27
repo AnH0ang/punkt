@@ -22,6 +22,10 @@ install-path = "~/.local/bin"
 # itself, from the receipt that the installer writes either way.
 install-updater = false
 # Release CI is started by workflow_dispatch with a `tag` input instead of by
-# a tag push: tag.yml pushes the tag with GITHUB_TOKEN, and a tag pushed that
-# way starts no workflow of its own.
+# a tag push: release-please.yml creates the tag with GITHUB_TOKEN, and a tag
+# created that way starts no workflow of its own.
 dispatch-releases = true
+# release-please creates the GitHub Release, as a draft with the changelog
+# entry as its notes. dist uploads the artifacts to that draft and then
+# publishes it, instead of creating a release of its own.
+create-release = false
