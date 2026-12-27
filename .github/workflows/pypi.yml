@@ -7,7 +7,8 @@
 name: PyPI
 
 on:
-  # Started by tag.yml at the tag it has just created, next to release.yml.
+  # Started by release-please.yml at the tag it has just created, next to
+  # release.yml.
   # There is no tag-push trigger: release.yml has none either, so a tag pushed
   # by hand would publish here and nowhere else. A run from a branch builds
   # everything and publishes nothing.
